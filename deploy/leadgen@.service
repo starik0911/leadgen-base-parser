@@ -1,0 +1,19 @@
+[Unit]
+Description=LeadGen для компании %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=leadgen
+WorkingDirectory=/opt/leadgen
+Environment=PLAYWRIGHT_BROWSERS_PATH=/opt/leadgen/browsers
+Environment=PYTHONIOENCODING=utf-8
+Environment=TZ=Europe/Moscow
+EnvironmentFile=/etc/leadgen/%i.env
+ExecStart=/opt/leadgen/venv/bin/python server.py --server
+Restart=always
+RestartSec=10
+MemoryMax=700M
+
+[Install]
+WantedBy=multi-user.target

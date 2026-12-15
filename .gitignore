@@ -1,0 +1,7 @@
+.venv/
+settings.json
+__pycache__/
+*.xlsx
+leadgen_log.txt
+*.zip
+Открыть LeadGen (сервер).bat

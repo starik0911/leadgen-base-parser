@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="token" content="__TOKEN__">
+<meta name="color-scheme" content="light dark">
+<title>NEXORA LeadGen</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><img src="/icon.svg" alt="" width="26" height="26"><div><b>NEXORA</b><span>LeadGen</span></div></div>
+    <nav>
+      <button data-view="parse">Сбор<small id="nav-parse"></small></button>
+      <button data-view="calls">Обзвон<small id="nav-calls" class="hot"></small></button>
+      <button data-view="leads">Лиды<small id="nav-leads"></small></button>
+      <button data-view="dialogs">Диалоги<small id="nav-dialogs" class="hot"></small></button>
+      <button data-view="outreach">Рассылка<small id="nav-outreach"></small></button>
+      <button data-view="accounts">Аккаунты<small id="nav-accounts"></small></button>
+      <button data-view="settings">Настройки</button>
+    </nav>
+    <div class="side-status" id="side-status"></div>
+  </aside>
+
+  <main>
+    <!-- СБОР -->
+    <section class="view" id="view-parse">
+      <header><h1>Сбор лидов</h1><p>Яндекс Карты — компании и салоны; ВКонтакте — частные мастера с личным Telegram или телефоном. Повторы пропускаются.</p></header>
+      <div class="grid2">
+        <form class="card" id="parse-form">
+          <label>Откуда собирать<select name="source"><option value="yandex">Яндекс Карты (компании)</option><option value="vk">ВКонтакте (частные мастера)</option></select></label>
+          <label>Города<textarea name="cities" rows="3" placeholder="Ростов-на-Дону"></textarea></label>
+          <label>Рубрики<textarea name="queries" rows="4" placeholder="маникюр&#10;наращивание ресниц&#10;бровист&#10;массаж"></textarea></label>
+          <div class="row">
+            <label class="grow">Сколько брать на рубрику<input name="limit" type="number" min="0" step="50" placeholder="0 — все"></label>
+          </div>
+          <label class="check"><input type="checkbox" name="grid"> Искать по районам — дольше, но находит больше</label>
+          <label class="check"><input type="checkbox" name="no_site"> Брать только без своего сайта</label>
+          <label class="check"><input type="checkbox" name="headless"> Не показывать окно браузера</label>
+          <div class="actions">
+            <button class="primary" id="parse-start" type="submit">Начать сбор</button>
+            <button class="ghost" id="parse-stop" type="button" hidden>Остановить</button>
+            <span class="muted" id="parse-progress"></span>
+          </div>
+        </form>
+        <div class="card log-card"><h3>Что происходит</h3><div class="log" data-log></div></div>
+      </div>
+      <div class="card"><h3>История сборов</h3><table class="tbl" id="runs"></table></div>
+    </section>
+
+    <!-- ОБЗВОН -->
+    <section class="view" id="view-calls">
+      <header><h1>Обзвон</h1><p>Звоните по очереди и отмечайте итог — программа сама покажет следующего и напомнит, кому перезвонить.</p></header>
+      <div class="stats" id="c-stats"></div>
+      <div class="grid2">
+        <div class="card" id="c-card"></div>
+        <div class="card" id="c-side">
+          <h3>Что сказать</h3><p class="script" id="c-script"></p>
+          <label>Заметка к звонку<textarea id="c-note" rows="2" placeholder="Например: прислать набросок в WhatsApp, зовут Анна"></textarea></label>
+          <div class="actions wrap">
+            <button class="primary" data-r="interested">Интересно</button>
+            <button data-r="noanswer">Не дозвонился</button>
+            <button data-r="refuse">Не надо</button>
+            <button data-r="wrong">Не тот номер</button>
+            <button class="ghost" data-r="skip">Пропустить</button>
+          </div>
+          <div class="actions wrap"><span class="muted">Перезвонить:</span>
+            <button class="ghost" data-later="2h">через 2 часа</button><button class="ghost" data-later="tomorrow">завтра</button>
+            <button class="ghost" data-later="3d">через 3 дня</button><button class="ghost" data-later="week">через неделю</button>
+          </div>
+          <h3 class="mt">Перезвонить</h3><div class="log short" id="c-later"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ЛИДЫ -->
+    <section class="view" id="view-leads">
+      <header class="bar">
+        <h1>Лиды <span class="muted" id="leads-total"></span></h1>
+        <div class="filters">
+          <input type="search" id="f-q" placeholder="Поиск: название, адрес, телефон">
+          <select id="f-status"></select>
+          <select id="f-city"></select>
+          <select id="f-query"></select>
+          <select id="f-site"><option value="">Любой сайт</option><option value="none">Без своего сайта</option><option value="own">Свой сайт</option></select>
+          <select id="f-contact"><option value="">Любые контакты</option><option value="tg">Есть Telegram или мобильный</option><option value="checked">Telegram найден</option><option value="unchecked">Ещё не проверены</option></select>
+          <select id="f-hot"><option value="">Любой приоритет</option><option value="1">🔥 Только горячие</option></select>
+        </div>
+      </header>
+      <div class="bulk" id="bulk" hidden>
+        <b id="bulk-n"></b>
+        <button class="primary" data-bulk="queue">В очередь на рассылку</button>
+        <button data-bulk="check">Проверить Telegram</button>
+        <select id="bulk-status"><option value="">Сменить этап…</option></select>
+        <button class="ghost" data-bulk="clear">Снять выбор</button>
+      </div>
+      <div class="split">
+        <div class="table-wrap"><table class="tbl leads" id="leads"></table><button class="ghost more" id="leads-more" hidden>Показать ещё</button></div>
+        <aside class="panel" id="lead-panel" hidden></aside>
+      </div>
+    </section>
+
+    <!-- ДИАЛОГИ -->
+    <section class="view" id="view-dialogs">
+      <header><h1>Диалоги</h1><p>Ответы со всех аккаунтов. Сверху — те, кому нужно ответить вам.</p></header>
+      <div class="inbox">
+        <div class="inbox-list" id="dialogs"></div>
+        <div class="panel wide" id="dialog-panel"><div class="empty">Выберите переписку слева.</div></div>
+      </div>
+    </section>
+
+    <!-- РАССЫЛКА -->
+    <section class="view" id="view-outreach">
+      <header class="bar"><h1>Рассылка</h1>
+        <label class="switch big"><input type="checkbox" id="o-on"><span></span><b id="o-on-text">Выключена</b></label>
+      </header>
+      <div class="stats" id="o-stats"></div>
+      <div class="grid2">
+        <form class="card" id="o-form">
+          <h3>Как писать</h3>
+          <div class="row">
+            <label>Всего в день<input name="daily_limit" type="number" min="1" max="200"></label>
+            <label>С<input name="hour_from" type="number" min="0" max="23"></label>
+            <label>До<input name="hour_to" type="number" min="1" max="24"></label>
+          </div>
+          <div class="row">
+            <label>Пауза от, мин<input name="pause_min" type="number" min="1" max="120"></label>
+            <label>до, мин<input name="pause_max" type="number" min="1" max="240"></label>
+            <label>Автопауза при лимите, ч<input name="cooldown_hours" type="number" min="1" max="72"></label>
+          </div>
+          <label class="check"><input type="checkbox" name="followup_on"> Авто-дожим тем, кто не ответил</label>
+          <label>Через сколько дней делать дожим<input name="followup_days" type="number" min="1" max="14"></label>
+          <label class="check"><input type="checkbox" name="vk_outreach_on"> Писать также в ВКонтакте (тем, у кого нет Telegram)</label>
+          <label>Лимит сообщений в ВК в день<input name="vk_daily_limit" type="number" min="1" max="30"></label>
+          <label class="check"><input type="checkbox" name="autopilot"> Автопилот: нейросеть сама отвечает клиентам</label>
+          <label>Сколько ответов автопилота на одного клиента<input name="autopilot_max" type="number" min="1" max="20"></label>
+          <label class="check"><input type="checkbox" name="notify_me"> Присылать мне в «Избранное», когда клиент ответил</label>
+          <p class="hint">О цене, сроках, оплате и созвоне автопилот не говорит — передаёт разговор вам.</p>
+          <div class="actions"><button class="primary" type="submit">Сохранить</button><button type="button" class="ghost" id="o-now">Отправить следующее сейчас</button></div>
+        </form>
+        <div class="card">
+          <h3>Так будет выглядеть первое сообщение</h3>
+          <p class="muted" id="o-preview-for"></p>
+          <div class="bubble out" id="o-preview"></div>
+          <div class="actions"><button class="ghost" id="o-preview-btn">Показать другой вариант</button></div>
+          <h3 class="mt">Журнал</h3><div class="log short" data-log></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- АККАУНТЫ -->
+    <section class="view" id="view-accounts">
+      <header><h1>Аккаунты Telegram</h1><p>Рассылка распределяется между включёнными аккаунтами. Ответ клиенту уходит с того же аккаунта, с которого ему писали.</p></header>
+      <div class="accounts" id="accounts"></div>
+      <form class="card add-acc" id="acc-add">
+        <h3>Подключить аккаунт Telegram</h3>
+        <p class="hint">Откроется окно Telegram Web с QR-кодом. На телефоне: Telegram → Настройки → Устройства → Подключить устройство → наведите камеру на код. Если есть облачный пароль — введите его в том же окне. Окно закроется само, дальше программа работает незаметно.</p>
+        <div class="actions"><button class="primary" type="submit">Подключить по QR-коду</button></div>
+      </form>
+      <div class="card add-acc" id="vk-acc-card"></div>
+    </section>
+
+    <!-- НАСТРОЙКИ -->
+    <section class="view" id="view-settings">
+      <header><h1>Настройки</h1></header>
+      <form id="s-form" class="settings">
+        <div class="card">
+          <h3>Нейросеть</h3>
+          <p class="hint">Пишет сообщения и ответы. Без неё рассылка работает по шаблону, а ответы пишете вы. Подходит любой сервис, совместимый с OpenAI: DeepSeek, OpenRouter и другие.</p>
+          <div class="row">
+            <label class="grow">Адрес<input name="ai_base_url" spellcheck="false"></label>
+            <label>Модель<input name="ai_model" spellcheck="false"></label>
+          </div>
+          <label>Ключ<input name="ai_key" autocomplete="off" spellcheck="false"></label>
+          <div class="actions"><button type="button" class="ghost" id="ai-test">Проверить связь</button><span class="muted" id="ai-test-res"></span></div>
+        </div>
+        <div class="card">
+          <h3>ВКонтакте (сбор частных мастеров)</h3>
+          <p class="hint">Нужен для поиска частных мастеров на дому через VK API (без капчи и банов). Бесплатный сервисный ключ берётся за минуту на <code>dev.vk.com</code> → «Мои приложения» → Создать приложение → Настройки → Сервисный ключ доступа.</p>
+          <label>Сервисный ключ ВКонтакте<input name="vk_token" autocomplete="off" spellcheck="false" placeholder="Вставьте сервисный ключ VK"></label>
+        </div>
+        <div class="card">
+          <h3>О себе — это знает нейросеть</h3>
+          <div class="row">
+            <label class="grow">Имя<input name="me_name"></label>
+            <label class="grow">Компания<input name="me_company"></label>
+          </div>
+          <label>Что вы предлагаете<textarea name="me_offer" rows="2"></textarea></label>
+          <label>Цены и сроки<textarea name="me_prices" rows="2" placeholder="Пусто — нейросеть цены не называет и передаёт вопрос вам"></textarea></label>
+          <label>Портфолио (ссылка)<input name="me_portfolio" spellcheck="false"></label>
+          <label>Особые правила<textarea name="me_rules" rows="2" placeholder="Например: не писать по выходным, не предлагать скидки"></textarea></label>
+        </div>
+        <div class="actions sticky"><button class="primary" type="submit">Сохранить настройки</button></div>
+      </form>
+      <div class="grid2">
+        <div class="card">
+          <h3>Команды с телефона</h3>
+          <p class="hint">Напишите себе в «Избранное» в Telegram на подключённом аккаунте — программа ответит там же (пока она открыта на компьютере).</p>
+          <table class="tbl small">
+            <tr><td><code>/статус</code></td><td>как идёт рассылка</td></tr>
+            <tr><td><code>/ждут</code></td><td>кто ждёт вашего ответа</td></tr>
+            <tr><td><code>/старт</code></td><td>включить рассылку</td></tr>
+            <tr><td><code>/стоп</code></td><td>выключить рассылку и автопилот</td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Данные</h3>
+          <p class="hint">База хранится на этом компьютере: <code>C:\NEXORA\data\leadgen</code>.</p>
+          <div class="actions wrap">
+            <button class="ghost" id="d-export">Выгрузить лиды в Excel</button>
+            <button class="ghost" id="d-import">Загрузить старые Excel-файлы</button>
+            <button class="ghost" id="d-open">Открыть папку</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>
